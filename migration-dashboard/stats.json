@@ -1,0 +1,54 @@
+{
+  "backup": {
+    "name": "aks-migration-backup-1",
+    "status": "Completed",
+    "startTimestamp": "2026-05-27T15:00:00Z",
+    "completionTimestamp": "2026-05-27T15:04:30Z",
+    "durationSeconds": 270,
+    "totalItems": 154,
+    "errors": 0,
+    "warnings": 0
+  },
+  "restore": {
+    "name": "aks-migration-backup-1-restore",
+    "status": "Completed",
+    "startTimestamp": "2026-05-27T15:10:00Z",
+    "completionTimestamp": "2026-05-27T15:13:45Z",
+    "durationSeconds": 225,
+    "totalItems": 150,
+    "errors": 0,
+    "warnings": 2
+  },
+  "overall": {
+    "status": "Success",
+    "totalDurationSeconds": 825,
+    "namespace": "my-app-namespace",
+    "sourceCluster": "my-aks-cluster-name",
+    "targetCluster": "my-eks-cluster-name",
+    "timestamp": "2026-05-27T16:05:32Z"
+  },
+  "resources": {
+    "pods": {
+      "total": 6,
+      "running": 6,
+      "pending": 0,
+      "failed": 0
+    },
+    "deployments": {
+      "total": 3,
+      "ready": 3
+    },
+    "pvcs": {
+      "total": 2,
+      "bound": 2,
+      "totalStorageGi": 40
+    },
+    "services": {
+      "total": 3,
+      "loadBalancers": 1
+    },
+    "ingresses": {
+      "total": 1
+    }
+  }
+}

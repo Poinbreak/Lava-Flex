@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Velero Kubernetes Migration Statistics Dashboard</title>
+  <meta name="description" content="A premium, animated, and real-time dashboard displaying Velero backup and restore metrics for AKS to EKS migrations.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- Chart.js and Lucide Icons via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Background Decorative Blobs -->
+  <div class="blob blob-purple" id="blob-purple"></div>
+  <div class="blob blob-cyan" id="blob-cyan"></div>
+  <div class="blob blob-emerald" id="blob-emerald"></div>
+
+  <div class="dashboard-container">
+    <!-- Header Area -->
+    <header class="dashboard-header">
+      <div class="header-main">
+        <div class="title-area">
+          <span class="badge-glow" id="status-badge"><span class="pulse-dot"></span>MIGRATION COMPLETED</span>
+          <h1 id="dashboard-title">Migration Operations Center</h1>
+          <p class="subtitle" id="dashboard-subtitle">AKS to EKS Migration Statistics & Performance Analytics</p>
+        </div>
+        <div class="control-actions">
+          <button class="btn btn-secondary" id="btn-toggle-mock" title="Toggle between Mock and Real datasets">
+            <i data-lucide="refresh-cw"></i>
+            <span>Simulate Failure Case</span>
+          </button>
+          <button class="btn btn-primary" id="btn-refresh" title="Reload data from stats.json">
+            <i data-lucide="rotate-cw"></i>
+            <span>Refresh Stats</span>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Metadata Grid -->
+      <div class="metadata-grid" id="metadata-grid">
+        <div class="meta-item">
+          <i data-lucide="send" class="meta-icon icon-purple"></i>
+          <div class="meta-details">
+            <span class="meta-label">Source Cluster</span>
+            <span class="meta-value" id="val-source-cluster">aks-production</span>
+          </div>
+        </div>
+        <div class="meta-item">
+          <i data-lucide="external-link" class="meta-icon icon-cyan"></i>
+          <div class="meta-details">
+            <span class="meta-label">Target Cluster</span>
+            <span class="meta-value" id="val-target-cluster">eks-production</span>
+          </div>
+        </div>
+        <div class="meta-item">
+          <i data-lucide="layers" class="meta-icon icon-emerald"></i>
+          <div class="meta-details">
+            <span class="meta-label">Namespace</span>
+            <span class="meta-value" id="val-namespace">default-namespace</span>
+          </div>
+        </div>
+        <div class="meta-item">
+          <i data-lucide="calendar" class="meta-icon icon-amber"></i>
+          <div class="meta-details">
+            <span class="meta-label">Migration Timestamp</span>
+            <span class="meta-value" id="val-timestamp">2026-05-27 16:00:00</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Interactive Pipeline Map -->
+    <section class="pipeline-section card-glass">
+      <h2 class="section-title"><i data-lucide="git-commit"></i>Migration Journey Pipeline</h2>
+      <div class="pipeline-map">
+        <div class="pipeline-node active" id="node-aks">
+          <div class="node-icon-wrapper">
+            <i data-lucide="server" class="node-icon"></i>
+          </div>
+          <div class="node-label">AKS Source</div>
+          <div class="node-sub" id="pipe-aks-name">aks-production</div>
+        </div>
+        <div class="pipeline-connector active" id="connector-backup">
+          <div class="connector-line"></div>
+          <div class="connector-glow"></div>
+          <div class="connector-label">Velero Backup</div>
+        </div>
+        <div class="pipeline-node active" id="node-s3">
+          <div class="node-icon-wrapper">
+            <i data-lucide="hard-drive" class="node-icon"></i>
+          </div>
+          <div class="node-label">S3 Transit Bucket</div>
+          <div class="node-sub" id="pipe-s3-name">velero-transit-bucket</div>
+        </div>
+        <div class="pipeline-connector active" id="connector-restore">
+          <div class="connector-line"></div>
+          <div class="connector-glow"></div>
+          <div class="connector-label">Velero Restore</div>
+        </div>
+        <div class="pipeline-node active" id="node-eks">
+          <div class="node-icon-wrapper">
+            <i data-lucide="cpu" class="node-icon"></i>
+          </div>
+          <div class="node-label">EKS Target</div>
+          <div class="node-sub" id="pipe-eks-name">eks-production</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Key Performance Metrics -->
+    <section class="metrics-grid">
+      <!-- Card 1: Total Duration -->
+      <div class="metric-card card-glass hover-glow">
+        <div class="card-header">
+          <span class="card-label">Total Execution Time</span>
+          <i data-lucide="clock" class="metric-icon text-cyan"></i>
+        </div>
+        <div class="card-body">
+          <div class="metric-value-container">
+            <span class="metric-value" id="stat-total-duration">0</span>
+            <span class="metric-unit">s</span>
+          </div>
+          <p class="metric-comparison" id="stat-duration-desc">Backup: 0s | Restore: 0s</p>
+        </div>
+        <div class="card-progress">
+          <div class="progress-bar bg-cyan" id="progress-duration" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Card 2: Resources Migrated -->
+      <div class="metric-card card-glass hover-glow">
+        <div class="card-header">
+          <span class="card-label">Resources Migrated</span>
+          <i data-lucide="package" class="metric-icon text-purple"></i>
+        </div>
+        <div class="card-body">
+          <div class="metric-value-container">
+            <span class="metric-value" id="stat-total-resources">0</span>
+            <span class="metric-unit">items</span>
+          </div>
+          <p class="metric-comparison" id="stat-resources-desc">Backup count vs Restore count</p>
+        </div>
+        <div class="card-progress">
+          <div class="progress-bar bg-purple" id="progress-resources" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Card 3: Storage Capacity -->
+      <div class="metric-card card-glass hover-glow">
+        <div class="card-header">
+          <span class="card-label">Persistent Storage</span>
+          <i data-lucide="database" class="metric-icon text-emerald"></i>
+        </div>
+        <div class="card-body">
+          <div class="metric-value-container">
+            <span class="metric-value" id="stat-total-storage">0</span>
+            <span class="metric-unit">GiB</span>
+          </div>
+          <p class="metric-comparison" id="stat-storage-desc">Remapped from Azure classes to gp3</p>
+        </div>
+        <div class="card-progress">
+          <div class="progress-bar bg-emerald" id="progress-storage" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Card 4: Migration Success Rate -->
+      <div class="metric-card card-glass hover-glow">
+        <div class="card-header">
+          <span class="card-label">Success Rate</span>
+          <i data-lucide="shield-check" class="metric-icon text-emerald" id="success-rate-icon"></i>
+        </div>
+        <div class="card-body">
+          <div class="metric-value-container">
+            <span class="metric-value" id="stat-success-rate">0</span>
+            <span class="metric-unit">%</span>
+          </div>
+          <p class="metric-comparison" id="stat-errors-warnings">0 errors | 0 warnings</p>
+        </div>
+        <div class="card-progress">
+          <div class="progress-bar bg-emerald" id="progress-success" style="width: 100%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analytics Graphs -->
+    <section class="analytics-grid">
+      <!-- Chart A: Resource Types Doughnut -->
+      <div class="chart-card card-glass">
+        <div class="chart-header">
+          <h3><i data-lucide="pie-chart"></i>Resource Distribution</h3>
+          <p class="chart-subtitle">Breakdown of Kubernetes objects migrated by Velero</p>
+        </div>
+        <div class="chart-body-wrapper">
+          <canvas id="chart-resources"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart B: Phase Durations Comparison -->
+      <div class="chart-card card-glass">
+        <div class="chart-header">
+          <h3><i data-lucide="bar-chart-2"></i>Phase Durations</h3>
+          <p class="chart-subtitle">Time taken for Velero Backup and Restore operations</p>
+        </div>
+        <div class="chart-body-wrapper">
+          <canvas id="chart-durations"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detailed Kubernetes Resources Status -->
+    <section class="details-section card-glass">
+      <div class="details-header">
+        <div>
+          <h2><i data-lucide="activity"></i>Target Cluster Resource Status</h2>
+          <p class="section-subtitle">Real-time health status of migrated Kubernetes resources on target cluster EKS</p>
+        </div>
+        <div class="table-search">
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="text" id="search-resources" placeholder="Filter resources...">
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table id="resources-table">
+          <thead>
+            <tr>
+              <th>Resource Type</th>
+              <th>Total Migrated</th>
+              <th>Healthy / Ready</th>
+              <th>Status Ratio</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="resources-table-body">
+            <!-- Dynamically populated via JS -->
+            <tr>
+              <td colspan="5" class="table-loading">Loading migration details...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Logs and Warnings Console -->
+    <section class="console-section card-glass">
+      <div class="console-header">
+        <h3><i data-lucide="terminal"></i>Velero Migration Operations Log</h3>
+        <span class="console-badge" id="console-badge-count">0 Warnings</span>
+      </div>
+      <div class="console-body" id="console-logs">
+        <!-- Dynamically populated via JS -->
+        <div class="log-line log-info">[INFO] Fetching migration statistics...</div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="dashboard-footer">
+      <p>Velero Migration Statistics Dashboard &bull; Designed for Lava-Mound</p>
+      <p class="footer-meta">Generated: <span id="footer-gen-time">-</span></p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

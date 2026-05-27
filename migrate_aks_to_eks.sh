@@ -444,3 +444,13 @@ install_velero_on_eks
 run_restore
 post_restore_validation
 print_summary
+
+# ---- AUTO-GENERATE STATS DASHBOARD ----
+if command -v bash &>/dev/null; then
+  ./generate_migration_stats.sh --backup "$BACKUP_NAME" --namespace "$APP_NAMESPACE" --source "$SOURCE_AKS_CLUSTER" --target "$TARGET_EKS_CLUSTER" || echo "Warning: Could not auto-generate stats dashboard."
+else
+  sh ./generate_migration_stats.sh --backup "$BACKUP_NAME" --namespace "$APP_NAMESPACE" --source "$SOURCE_AKS_CLUSTER" --target "$TARGET_EKS_CLUSTER" || echo "Warning: Could not auto-generate stats dashboard."
+fi
+
+
+
