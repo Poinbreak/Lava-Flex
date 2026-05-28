@@ -1,54 +1,92 @@
 {
   "backup": {
-    "name": "aks-migration-backup-1",
+    "name": "eks-migration-backup-1",
     "status": "Completed",
-    "startTimestamp": "2026-05-27T15:00:00Z",
-    "completionTimestamp": "2026-05-27T15:04:30Z",
-    "durationSeconds": 270,
-    "totalItems": 154,
+    "startTimestamp": "2026-05-28T10:26:52Z",
+    "completionTimestamp": "2026-05-28T10:26:53Z",
+    "durationSeconds": 1,
+    "totalItems": 23,
     "errors": 0,
     "warnings": 0
   },
   "restore": {
-    "name": "aks-migration-backup-1-restore",
-    "status": "Completed",
-    "startTimestamp": "2026-05-27T15:10:00Z",
-    "completionTimestamp": "2026-05-27T15:13:45Z",
-    "durationSeconds": 225,
-    "totalItems": 150,
-    "errors": 0,
-    "warnings": 2
+    "name": "eks-migration-backup-1-restore",
+    "status": "PartiallyFailed",
+    "startTimestamp": "2026-05-28T10:28:53Z",
+    "completionTimestamp": "2026-05-28T10:28:57Z",
+    "durationSeconds": 4,
+    "totalItems": 13,
+    "errors": 1,
+    "warnings": 10
   },
   "overall": {
-    "status": "Success",
-    "totalDurationSeconds": 825,
-    "namespace": "my-app-namespace",
-    "sourceCluster": "my-aks-cluster-name",
-    "targetCluster": "my-eks-cluster-name",
-    "timestamp": "2026-05-27T16:05:32Z"
+    "status": "Partial Failure",
+    "totalDurationSeconds": 125,
+    "namespace": "default",
+    "sourceCluster": "AWS EKS",
+    "targetCluster": "Local Bare-Metal",
+    "timestamp": "2026-05-28T10:35:01Z"
   },
   "resources": {
     "pods": {
-      "total": 6,
-      "running": 6,
-      "pending": 0,
+      "total": 1,
+      "running": 0,
+      "pending": 1,
       "failed": 0
     },
     "deployments": {
-      "total": 3,
-      "ready": 3
+      "total": 1,
+      "ready": 0
     },
     "pvcs": {
-      "total": 2,
-      "bound": 2,
-      "totalStorageGi": 40
+      "total": 0,
+      "bound": 0,
+      "totalStorageGi": 0
     },
     "services": {
-      "total": 3,
-      "loadBalancers": 1
+      "total": 2,
+      "loadBalancers": 0
     },
     "ingresses": {
       "total": 1
     }
+  },
+  "logs": [
+  {
+    "type": "success",
+    "text": "[OK] Preflight checks passed. Connected to EKS and Local clusters."
+  },
+  {
+    "type": "info",
+    "text": "[INFO] Verified S3 transit bucket: s3://myspace-velero-transit-514661752885"
+  },
+  {
+    "type": "success",
+    "text": "[OK] Velero backup 'eks-migration-backup-1' completed successfully on source 'AWS EKS'. 23 items snapshotted."
+  },
+  {
+    "type": "info",
+    "text": "[INFO] StorageClass mapping applied. Cloud storage remapped to standard."
+  },
+  {
+    "type": "warning",
+    "text": "[WARN] Velero restore 'eks-migration-backup-1-restore' completed with PartiallyFailed status (1 errors, 10 warnings)."
+  },
+  {
+    "type": "warning",
+    "text": "[WARN] AWS-specific targetgroupbindings CRD skipped (requires AWS load balancer controller)."
+  },
+  {
+    "type": "warning",
+    "text": "[WARN] Skipped restoring existing default resources (kube-root-ca.crt, kubernetes services, default serviceaccount)."
+  },
+  {
+    "type": "warning",
+    "text": "[WARN] 1 restored pod(s) are currently Pending/ImagePullBackOff."
+  },
+  {
+    "type": "warning",
+    "text": "[WARN] Private registry image '514661752885.dkr.ecr.ap-south-1.amazonaws.com/myspace:latest' detected. Kind cluster requires ECR credentials/local loading."
   }
+]
 }

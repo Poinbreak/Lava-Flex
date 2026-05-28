@@ -4,7 +4,7 @@
 const DATASETS = {
   success: {
     backup: {
-      name: "aks-migration-backup-1",
+      name: "eks-migration-backup-1",
       status: "Completed",
       startTimestamp: "2026-05-27T15:00:00Z",
       completionTimestamp: "2026-05-27T15:04:30Z",
@@ -14,7 +14,7 @@ const DATASETS = {
       warnings: 0
     },
     restore: {
-      name: "aks-migration-backup-1-restore",
+      name: "eks-migration-backup-1-restore",
       status: "Completed",
       startTimestamp: "2026-05-27T15:10:00Z",
       completionTimestamp: "2026-05-27T15:13:45Z",
@@ -27,8 +27,8 @@ const DATASETS = {
       status: "Success",
       totalDurationSeconds: 825,
       namespace: "my-app-namespace",
-      sourceCluster: "aks-production-us-west",
-      targetCluster: "eks-production-us-east-1",
+      sourceCluster: "eks-production-us-east-1",
+      targetCluster: "local-bare-metal",
       timestamp: new Date().toISOString()
     },
     resources: {
@@ -39,22 +39,22 @@ const DATASETS = {
       ingresses: { total: 1 }
     },
     logs: [
-      { type: "success", text: "[OK] Preflight checks passed on source cluster aks-production-us-west." },
+      { type: "success", text: "[OK] Preflight checks passed on source cluster eks-production-us-east-1." },
       { type: "info", text: "[INFO] S3 transit bucket created successfully: s3://velero-migration-transit-bucket" },
-      { type: "info", text: "[INFO] Velero node-agents deployed on AKS. Triggering FSB backup..." },
-      { type: "success", text: "[OK] Backup 'aks-migration-backup-1' completed. 154 resources snapshotted." },
-      { type: "info", text: "[INFO] Configured StorageClass remapping on EKS. Mapping: Azure classes -> ebs-sc (gp3)." },
-      { type: "info", text: "[INFO] Velero node-agents initialized on EKS in ReadOnly sync mode." },
-      { type: "info", text: "[INFO] Syncing restore operation: aks-migration-backup-1-restore..." },
-      { type: "warning", text: "[WARN] PVC 'db-data-pvc' requested azurefile-premium. Remapped to gp3 successfully." },
+      { type: "info", text: "[INFO] Velero node-agents deployed on EKS. Triggering FSB backup..." },
+      { type: "success", text: "[OK] Backup 'eks-migration-backup-1' completed. 154 resources snapshotted." },
+      { type: "info", text: "[INFO] Configured StorageClass remapping on Local Cluster. Mapping: EKS classes -> standard." },
+      { type: "info", text: "[INFO] Velero node-agents initialized on Local Cluster in ReadOnly sync mode." },
+      { type: "info", text: "[INFO] Syncing restore operation: eks-migration-backup-1-restore..." },
+      { type: "warning", text: "[WARN] PVC 'db-data-pvc' requested gp3. Remapped to standard successfully." },
       { type: "warning", text: "[WARN] Namespace RBAC warning: clusterrolebinding system:node-proxier ignored." },
-      { type: "success", text: "[OK] Restore operation completed successfully on EKS." },
-      { type: "success", text: "[OK] All 6 Pods are running. EBS Storage volumes are bound." }
+      { type: "success", text: "[OK] Restore operation completed successfully on Local Cluster." },
+      { type: "success", text: "[OK] All 6 Pods are running. Local storage volumes are bound." }
     ]
   },
   failure: {
     backup: {
-      name: "aks-migration-backup-1",
+      name: "eks-migration-backup-1",
       status: "Completed",
       startTimestamp: "2026-05-27T15:00:00Z",
       completionTimestamp: "2026-05-27T15:04:30Z",
@@ -64,7 +64,7 @@ const DATASETS = {
       warnings: 0
     },
     restore: {
-      name: "aks-migration-backup-1-restore",
+      name: "eks-migration-backup-1-restore",
       status: "Failed",
       startTimestamp: "2026-05-27T15:10:00Z",
       completionTimestamp: "2026-05-27T15:16:15Z",
@@ -77,8 +77,8 @@ const DATASETS = {
       status: "Failed",
       totalDurationSeconds: 975,
       namespace: "my-app-namespace",
-      sourceCluster: "aks-production-us-west",
-      targetCluster: "eks-production-us-east-1",
+      sourceCluster: "eks-production-us-east-1",
+      targetCluster: "local-bare-metal",
       timestamp: new Date().toISOString()
     },
     resources: {
@@ -89,12 +89,12 @@ const DATASETS = {
       ingresses: { total: 1 }
     },
     logs: [
-      { type: "success", text: "[OK] Preflight checks passed on source cluster aks-production-us-west." },
+      { type: "success", text: "[OK] Preflight checks passed on source cluster eks-production-us-east-1." },
       { type: "info", text: "[INFO] S3 transit bucket verified." },
-      { type: "success", text: "[OK] Backup 'aks-migration-backup-1' completed. 154 resources snapshotted." },
-      { type: "info", text: "[INFO] Velero node-agents initialized on EKS in ReadOnly sync mode." },
-      { type: "error", text: "[ERROR] Restore failed to bind PVC 'db-data-pvc'. StorageClass 'ebs-sc' provisioner failed." },
-      { type: "error", text: "[ERROR] CSI Driver Error: ebs.csi.aws.com is not installed or lacks IAM permissions." },
+      { type: "success", text: "[OK] Backup 'eks-migration-backup-1' completed. 154 resources snapshotted." },
+      { type: "info", text: "[INFO] Velero node-agents initialized on Local Cluster in ReadOnly sync mode." },
+      { type: "error", text: "[ERROR] Restore failed to bind PVC 'db-data-pvc'. StorageClass 'standard' provisioner failed." },
+      { type: "error", text: "[ERROR] Storage Driver Error: Local hostpath provisioner standard failed to allocate disk space." },
       { type: "warning", text: "[WARN] Pod 'backend-deployment-55d8f6d6b-x92kl' stuck in Pending state due to missing volumes." },
       { type: "warning", text: "[WARN] Pod 'db-statefulset-0' is in CrashLoopBackOff. Error code: 137 (OOMKilled)." },
       { type: "error", text: "[ERROR] Pod crash detected in core database service." },
@@ -218,24 +218,24 @@ function updateMetadata(overall, backup, restore) {
   document.getElementById("val-timestamp").textContent = formatTimestamp(overall.timestamp);
 
   // Update pipeline names
-  document.getElementById("pipe-aks-name").textContent = overall.sourceCluster;
+  document.getElementById("pipe-eks-name").textContent = overall.sourceCluster;
   document.getElementById("pipe-s3-name").textContent = backup.name ? `s3://${backup.name}-transit` : "Transit Bucket";
-  document.getElementById("pipe-eks-name").textContent = overall.targetCluster;
+  document.getElementById("pipe-local-name").textContent = overall.targetCluster;
 }
 
 // Visual Pipeline Progress Tracker
 function updatePipelineJourney(status) {
-  const nodeEks = document.getElementById("node-eks");
+  const nodeLocal = document.getElementById("node-local");
   const connectorRestore = document.getElementById("connector-restore");
   
   if (status === "Success") {
-    nodeEks.className = "pipeline-node active";
+    nodeLocal.className = "pipeline-node active";
     connectorRestore.className = "pipeline-connector active";
   } else if (status === "Partial Failure") {
-    nodeEks.className = "pipeline-node active";
+    nodeLocal.className = "pipeline-node active";
     connectorRestore.className = "pipeline-connector active";
   } else {
-    nodeEks.className = "pipeline-node failed";
+    nodeLocal.className = "pipeline-node failed";
     connectorRestore.className = "pipeline-connector failed";
   }
 }
@@ -273,7 +273,7 @@ function updateMetrics(data) {
   // Subtitles / Descriptions
   document.getElementById("stat-duration-desc").textContent = `Backup: ${backup.durationSeconds}s | Restore: ${restore.durationSeconds}s`;
   document.getElementById("stat-resources-desc").textContent = `Backup items: ${backup.totalItems} | Restored: ${restore.totalItems}`;
-  document.getElementById("stat-storage-desc").textContent = `Capacity: ${resources.pvcs.totalStorageGi} GiB remapped to gp3`;
+  document.getElementById("stat-storage-desc").textContent = `Capacity: ${resources.pvcs.totalStorageGi} GiB remapped to standard`;
   document.getElementById("stat-errors-warnings").textContent = `${totalErrors} errors | ${totalWarnings} warnings`;
 
   // Animate progress bars

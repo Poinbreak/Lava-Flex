@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Velero Kubernetes Migration Statistics Dashboard</title>
-  <meta name="description" content="A premium, animated, and real-time dashboard displaying Velero backup and restore metrics for AKS to EKS migrations.">
+  <meta name="description" content="A premium, animated, and real-time dashboard displaying Velero backup and restore metrics for EKS to Local Bare-Metal migrations.">
   
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,7 +32,7 @@
         <div class="title-area">
           <span class="badge-glow" id="status-badge"><span class="pulse-dot"></span>MIGRATION COMPLETED</span>
           <h1 id="dashboard-title">Migration Operations Center</h1>
-          <p class="subtitle" id="dashboard-subtitle">AKS to EKS Migration Statistics & Performance Analytics</p>
+          <p class="subtitle" id="dashboard-subtitle">EKS to Local Bare-Metal Migration Statistics & Performance Analytics</p>
         </div>
         <div class="control-actions">
           <button class="btn btn-secondary" id="btn-toggle-mock" title="Toggle between Mock and Real datasets">
@@ -83,12 +83,12 @@
     <section class="pipeline-section card-glass">
       <h2 class="section-title"><i data-lucide="git-commit"></i>Migration Journey Pipeline</h2>
       <div class="pipeline-map">
-        <div class="pipeline-node active" id="node-aks">
+        <div class="pipeline-node active" id="node-eks">
           <div class="node-icon-wrapper">
             <i data-lucide="server" class="node-icon"></i>
           </div>
-          <div class="node-label">AKS Source</div>
-          <div class="node-sub" id="pipe-aks-name">aks-production</div>
+          <div class="node-label">EKS Source</div>
+          <div class="node-sub" id="pipe-eks-name">eks-production</div>
         </div>
         <div class="pipeline-connector active" id="connector-backup">
           <div class="connector-line"></div>
@@ -107,12 +107,12 @@
           <div class="connector-glow"></div>
           <div class="connector-label">Velero Restore</div>
         </div>
-        <div class="pipeline-node active" id="node-eks">
+        <div class="pipeline-node active" id="node-local">
           <div class="node-icon-wrapper">
             <i data-lucide="cpu" class="node-icon"></i>
           </div>
-          <div class="node-label">EKS Target</div>
-          <div class="node-sub" id="pipe-eks-name">eks-production</div>
+          <div class="node-label">Local Bare-Metal</div>
+          <div class="node-sub" id="pipe-local-name">local-bare-metal</div>
         </div>
       </div>
     </section>
@@ -166,7 +166,7 @@
             <span class="metric-value" id="stat-total-storage">0</span>
             <span class="metric-unit">GiB</span>
           </div>
-          <p class="metric-comparison" id="stat-storage-desc">Remapped from Azure classes to gp3</p>
+          <p class="metric-comparison" id="stat-storage-desc">Remapped from EKS classes to standard</p>
         </div>
         <div class="card-progress">
           <div class="progress-bar bg-emerald" id="progress-storage" style="width: 100%"></div>
@@ -222,7 +222,7 @@
       <div class="details-header">
         <div>
           <h2><i data-lucide="activity"></i>Target Cluster Resource Status</h2>
-          <p class="section-subtitle">Real-time health status of migrated Kubernetes resources on target cluster EKS</p>
+          <p class="section-subtitle">Real-time health status of migrated Kubernetes resources on target local cluster</p>
         </div>
         <div class="table-search">
           <i data-lucide="search" class="search-icon"></i>

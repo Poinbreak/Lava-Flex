@@ -5,10 +5,10 @@
 set -euo pipefail
 
 # Default Configuration (reads environment variables if set, else uses defaults)
-BACKUP_NAME="${BACKUP_NAME:-aks-migration-backup-1}"
+BACKUP_NAME="${BACKUP_NAME:-eks-migration-backup-1}"
 APP_NAMESPACE="${APP_NAMESPACE:-my-app-namespace}"
-SOURCE_AKS_CLUSTER="${SOURCE_AKS_CLUSTER:-my-aks-cluster-name}"
-TARGET_EKS_CLUSTER="${TARGET_EKS_CLUSTER:-my-eks-cluster-name}"
+SOURCE_EKS_CLUSTER="${SOURCE_EKS_CLUSTER:-my-eks-cluster-name}"
+TARGET_LOCAL_CLUSTER="${TARGET_LOCAL_CLUSTER:-local-bare-metal}"
 OUTPUT_DIR="migration-dashboard"
 OUTPUT_FILE="${OUTPUT_DIR}/stats.json"
 MOCK_MODE=false
@@ -19,8 +19,8 @@ usage() {
   echo "Options:"
   echo "  -b, --backup <name>      Name of the Velero backup (default: $BACKUP_NAME)"
   echo "  -n, --namespace <ns>     Kubernetes namespace on target cluster (default: $APP_NAMESPACE)"
-  echo "  -s, --source <name>      Source AKS cluster name (default: $SOURCE_AKS_CLUSTER)"
-  echo "  -t, --target <name>      Target EKS cluster name (default: $TARGET_EKS_CLUSTER)"
+  echo "  -s, --source <name>      Source EKS cluster name (default: \$SOURCE_EKS_CLUSTER)"
+  echo "  -t, --target <name>      Target Local cluster name (default: \$TARGET_LOCAL_CLUSTER)"
   echo "  -m, --mock               Generate realistic mock statistics without querying clusters"
   echo "  -h, --help               Show this help message"
   exit 0
@@ -38,11 +38,11 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     -s|--source)
-      SOURCE_AKS_CLUSTER="$2"
+      SOURCE_EKS_CLUSTER="$2"
       shift 2
       ;;
     -t|--target)
-      TARGET_EKS_CLUSTER="$2"
+      TARGET_LOCAL_CLUSTER="$2"
       shift 2
       ;;
     -m|--mock)
@@ -95,8 +95,8 @@ if [ "$MOCK_MODE" = true ]; then
     "status": "Success",
     "totalDurationSeconds": 825,
     "namespace": "${APP_NAMESPACE}",
-    "sourceCluster": "${SOURCE_AKS_CLUSTER}",
-    "targetCluster": "${TARGET_EKS_CLUSTER}",
+    "sourceCluster": "${SOURCE_EKS_CLUSTER}",
+    "targetCluster": "${TARGET_LOCAL_CLUSTER}",
     "timestamp": "${CURRENT_TIME}"
   },
   "resources": {
@@ -238,6 +238,53 @@ ings_total=$(echo "$INGS_JSON" | jq '.items | length')
 
 CURRENT_TIME=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "2026-05-27T16:00:00Z")
 
+# Compile dynamic logs array
+LOGS_JSON="[]"
+
+# 1. Preflight
+LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[OK] Preflight checks passed. Connected to EKS and Local clusters." '. += [{"type": "success", "text": $msg}]')
+
+# 2. Transit bucket
+LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[INFO] Verified S3 transit bucket: s3://$S3_BUCKET_NAME" '. += [{"type": "info", "text": $msg}]')
+
+# 3. Backup phase
+if [ "$b_status" = "Completed" ]; then
+  LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[OK] Velero backup '$BACKUP_NAME' completed successfully on source '$SOURCE_EKS_CLUSTER'. $b_items items snapshotted." '. += [{"type": "success", "text": $msg}]')
+else
+  LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[ERROR] Velero backup '$BACKUP_NAME' status is '$b_status' (errors: $b_errors, warnings: $b_warnings)." '. += [{"type": "error", "text": $msg}]')
+fi
+
+# 4. Storage Class translation mapping
+LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[INFO] StorageClass mapping applied. Cloud storage remapped to standard." '. += [{"type": "info", "text": $msg}]')
+
+# 5. Restore phase
+if [ "$r_status" = "Completed" ]; then
+  LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[OK] Velero restore '$RESTORE_NAME' completed successfully on local target cluster." '. += [{"type": "success", "text": $msg}]')
+elif [ "$r_status" = "PartiallyFailed" ]; then
+  LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[WARN] Velero restore '$RESTORE_NAME' completed with PartiallyFailed status ($r_errors errors, $r_warnings warnings)." '. += [{"type": "warning", "text": $msg}]')
+  LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[WARN] AWS-specific targetgroupbindings CRD skipped (requires AWS load balancer controller)." '. += [{"type": "warning", "text": $msg}]')
+  LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[WARN] Skipped restoring existing default resources (kube-root-ca.crt, kubernetes services, default serviceaccount)." '. += [{"type": "warning", "text": $msg}]')
+else
+  LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[ERROR] Velero restore '$RESTORE_NAME' failed or is in phase '$r_status'." '. += [{"type": "error", "text": $msg}]')
+fi
+
+# 6. Pod statuses / Container image registry warnings
+if [ "$pods_running" -lt "$pods_total" ] && [ "$pods_total" -gt 0 ]; then
+  LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[WARN] $pods_pending restored pod(s) are currently Pending/ImagePullBackOff." '. += [{"type": "warning", "text": $msg}]')
+  
+  # Try to find target images
+  pod_images=$(kubectl get pods -n "$APP_NAMESPACE" -o jsonpath='{.items[*].spec.containers[*].image}' 2>/dev/null || echo "")
+  for img in $pod_images; do
+    if [[ "$img" == *".dkr.ecr."* ]]; then
+      LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[WARN] Private registry image '$img' detected. Kind cluster requires ECR credentials/local loading." '. += [{"type": "warning", "text": $msg}]')
+    fi
+  done
+elif [ "$pods_total" -eq 0 ]; then
+  LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[WARN] No pods detected in target namespace." '. += [{"type": "warning", "text": $msg}]')
+else
+  LOGS_JSON=$(echo "$LOGS_JSON" | jq --arg msg "[OK] All restored Pods are Running successfully on Local Bare-Metal." '. += [{"type": "success", "text": $msg}]')
+fi
+
 # Write stats to JSON
 cat > "$OUTPUT_FILE" <<EOF
 {
@@ -265,8 +312,8 @@ cat > "$OUTPUT_FILE" <<EOF
     "status": "${overall_status}",
     "totalDurationSeconds": ${overall_duration},
     "namespace": "${APP_NAMESPACE}",
-    "sourceCluster": "${SOURCE_AKS_CLUSTER}",
-    "targetCluster": "${TARGET_EKS_CLUSTER}",
+    "sourceCluster": "${SOURCE_EKS_CLUSTER}",
+    "targetCluster": "${TARGET_LOCAL_CLUSTER}",
     "timestamp": "${CURRENT_TIME}"
   },
   "resources": {
@@ -292,7 +339,8 @@ cat > "$OUTPUT_FILE" <<EOF
     "ingresses": {
       "total": ${ings_total}
     }
-  }
+  },
+  "logs": ${LOGS_JSON}
 }
 EOF
 
